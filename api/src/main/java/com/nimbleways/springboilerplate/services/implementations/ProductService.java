@@ -44,15 +44,12 @@ public class ProductService {
 
     private void processSeasonal(Product product) {
         LocalDate today = LocalDate.now();
-        boolean inSeason = today.isAfter(product.getSeasonStartDate())
-                && today.isBefore(product.getSeasonEndDate());
 
-        if (inSeason && product.getAvailable() > 0) {
+        if (isInSeason(product, today) && product.getAvailable() > 0) {
             decrementStock(product);
         } else if (today.plusDays(product.getLeadTime()).isAfter(product.getSeasonEndDate())) {
             notificationService.sendOutOfStockNotification(product.getName());
-            product.setAvailable(0);
-            productRepository.save(product);
+            markUnavailable(product);
         } else if (product.getSeasonStartDate().isAfter(today)) {
             notificationService.sendOutOfStockNotification(product.getName());
             productRepository.save(product);
@@ -73,6 +70,16 @@ public class ProductService {
 
     private void decrementStock(Product product) {
         product.setAvailable(product.getAvailable() - 1);
+        productRepository.save(product);
+    }
+
+    private boolean isInSeason(Product product, LocalDate date) {
+        return date.isAfter(product.getSeasonStartDate())
+                && date.isBefore(product.getSeasonEndDate());
+    }
+
+    private void markUnavailable(Product product) {
+        product.setAvailable(0);
         productRepository.save(product);
     }
 }
