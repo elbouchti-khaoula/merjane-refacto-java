@@ -63,8 +63,7 @@ public class ProductService {
             decrementStock(product);
         } else {
             notificationService.sendExpirationNotification(product.getName(), product.getExpiryDate());
-            product.setAvailable(0);
-            productRepository.save(product);
+            markUnavailable(product);
         }
     }
 

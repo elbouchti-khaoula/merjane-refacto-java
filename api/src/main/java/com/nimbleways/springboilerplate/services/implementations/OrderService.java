@@ -18,7 +18,7 @@ public class OrderService {
     }
 
     public Long processOrder(Long orderId) {
-        Order order = orderRepository.findById(orderId).get();
+        Order order = orderRepository.findById(orderId).orElseThrow();
         for (Product product : order.getItems()) {
             productService.process(product);
         }
