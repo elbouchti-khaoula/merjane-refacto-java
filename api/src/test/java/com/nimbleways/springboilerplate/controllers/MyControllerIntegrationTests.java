@@ -153,4 +153,18 @@ public class MyControllerIntegrationTests {
         Assertions.assertEquals(5, process(new Product(null, 1, 5, "OTHER", "K", null, null, null)));
         verifyNoInteractions(notificationService);
     }
+
+    @Test
+    public void seasonStartingTodayIsNotSoldYet() throws Exception {
+        Assertions.assertEquals(5, process(new Product(null, 1, 5, "SEASONAL", "L", null,
+                LocalDate.now(), LocalDate.now().plusDays(60))));
+        verify(notificationService).sendDelayNotification(1, "L");
+    }
+
+    @Test
+    public void seasonEndingTodayIsUnavailable() throws Exception {
+        Assertions.assertEquals(0, process(new Product(null, 1, 5, "SEASONAL", "M", null,
+                LocalDate.now().minusDays(10), LocalDate.now())));
+        verify(notificationService).sendOutOfStockNotification("M");
+    }
 }
