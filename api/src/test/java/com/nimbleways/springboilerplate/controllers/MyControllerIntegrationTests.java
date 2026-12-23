@@ -13,19 +13,16 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.junit.Assert.assertEquals;
-import static org.mockito.Mockito.verify;
-
-// import com.fasterxml.jackson.databind.ObjectMapper;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Specify the controller class you want to test
 // This indicates to spring boot to only load UsersController into the context
@@ -33,51 +30,51 @@ import java.util.Set;
 @SpringBootTest
 @AutoConfigureMockMvc
 public class MyControllerIntegrationTests {
-        @Autowired
-        private MockMvc mockMvc;
+    @Autowired
+    private MockMvc mockMvc;
 
-        @MockBean
-        private NotificationService notificationService;
+    @MockBean
+    private NotificationService notificationService;
 
-        @Autowired
-        private OrderRepository orderRepository;
+    @Autowired
+    private OrderRepository orderRepository;
 
-        @Autowired
-        private ProductRepository productRepository;
+    @Autowired
+    private ProductRepository productRepository;
 
-        @Test
-        public void processOrderShouldReturn() throws Exception {
-                List<Product> allProducts = createProducts();
-                Set<Product> orderItems = new HashSet<Product>(allProducts);
-                Order order = createOrder(orderItems);
-                productRepository.saveAll(allProducts);
-                order = orderRepository.save(order);
-                mockMvc.perform(post("/orders/{orderId}/processOrder", order.getId())
-                                .contentType("application/json"))
-                                .andExpect(status().isOk());
-                Order resultOrder = orderRepository.findById(order.getId()).get();
-                assertEquals(resultOrder.getId(), order.getId());
-        }
+    @Test
+    public void processOrderShouldReturn() throws Exception {
+        List<Product> allProducts = createProducts();
+        Set<Product> orderItems = new HashSet<Product>(allProducts);
+        Order order = createOrder(orderItems);
+        productRepository.saveAll(allProducts);
+        order = orderRepository.save(order);
+        mockMvc.perform(post("/orders/{orderId}/processOrder", order.getId())
+                        .contentType("application/json"))
+                .andExpect(status().isOk());
+        Order resultOrder = orderRepository.findById(order.getId()).get();
+        Assertions.assertEquals(resultOrder.getId(), order.getId());
+    }
 
-        private static Order createOrder(Set<Product> products) {
-                Order order = new Order();
-                order.setItems(products);
-                return order;
-        }
+    private static Order createOrder(Set<Product> products) {
+        Order order = new Order();
+        order.setItems(products);
+        return order;
+    }
 
-        private static List<Product> createProducts() {
-                List<Product> products = new ArrayList<>();
-                products.add(new Product(null, 15, 30, "NORMAL", "USB Cable", null, null, null));
-                products.add(new Product(null, 10, 0, "NORMAL", "USB Dongle", null, null, null));
-                products.add(new Product(null, 15, 30, "EXPIRABLE", "Butter", LocalDate.now().plusDays(26), null,
-                                null));
-                products.add(new Product(null, 90, 6, "EXPIRABLE", "Milk", LocalDate.now().minusDays(2), null, null));
-                products.add(new Product(null, 15, 30, "SEASONAL", "Watermelon", null, LocalDate.now().minusDays(2),
-                                LocalDate.now().plusDays(58)));
-                products.add(new Product(null, 15, 30, "SEASONAL", "Grapes", null, LocalDate.now().plusDays(180),
-                                LocalDate.now().plusDays(240)));
-                return products;
-        }
+    private static List<Product> createProducts() {
+        List<Product> products = new ArrayList<>();
+        products.add(new Product(null, 15, 30, "NORMAL", "USB Cable", null, null, null));
+        products.add(new Product(null, 10, 0, "NORMAL", "USB Dongle", null, null, null));
+        products.add(new Product(null, 15, 30, "EXPIRABLE", "Butter", LocalDate.now().plusDays(26), null,
+                null));
+        products.add(new Product(null, 90, 6, "EXPIRABLE", "Milk", LocalDate.now().minusDays(2), null, null));
+        products.add(new Product(null, 15, 30, "SEASONAL", "Watermelon", null, LocalDate.now().minusDays(2),
+                LocalDate.now().plusDays(58)));
+        products.add(new Product(null, 15, 30, "SEASONAL", "Grapes", null, LocalDate.now().plusDays(180),
+                LocalDate.now().plusDays(240)));
+        return products;
+    }
 
     private int process(Product product) throws Exception {
         productRepository.save(product);
@@ -136,5 +133,24 @@ public class MyControllerIntegrationTests {
         Assertions.assertEquals(0, process(new Product(null, 1, 0, "SEASONAL", "H", null,
                 LocalDate.now().minusDays(2), LocalDate.now().plusDays(60))));
         verify(notificationService).sendDelayNotification(1, "H");
+    }
+
+    @Test
+    public void normalOutOfStockWithoutLeadTime() throws Exception {
+        Assertions.assertEquals(0, process(new Product(null, 0, 0, "NORMAL", "I", null, null, null)));
+        verifyNoInteractions(notificationService);
+    }
+
+    @Test
+    public void expirableWithoutStock() throws Exception {
+        LocalDate date = LocalDate.now().plusDays(2);
+        process(new Product(null, 1, 0, "EXPIRABLE", "J", date, null, null));
+        verify(notificationService).sendExpirationNotification("J", date);
+    }
+
+    @Test
+    public void unknownTypeIsIgnored() throws Exception {
+        Assertions.assertEquals(5, process(new Product(null, 1, 5, "OTHER", "K", null, null, null)));
+        verifyNoInteractions(notificationService);
     }
 }
