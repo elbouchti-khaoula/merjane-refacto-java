@@ -5,6 +5,8 @@ import com.nimbleways.springboilerplate.entities.Product;
 import com.nimbleways.springboilerplate.repositories.OrderRepository;
 import org.springframework.stereotype.Service;
 
+import javax.transaction.Transactional;
+
 @Service
 public class OrderService {
 
@@ -17,6 +19,7 @@ public class OrderService {
         this.productService = productService;
     }
 
+    @Transactional
     public Long processOrder(Long orderId) {
         Order order = orderRepository.findById(orderId).orElseThrow();
         for (Product product : order.getItems()) {
