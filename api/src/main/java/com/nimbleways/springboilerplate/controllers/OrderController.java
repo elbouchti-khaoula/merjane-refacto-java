@@ -12,11 +12,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/orders")
 @Tag(name = "Commandes", description = "Traitement des commandes")
-public class MyController {
+public class OrderController {
 
     private final OrderService orderService;
 
-    public MyController(OrderService orderService) {
+    public OrderController(OrderService orderService) {
         this.orderService = orderService;
     }
 
